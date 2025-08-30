@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ultimate QR Code Generator</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
+
+  <!-- FontAwesome for icons -->
+  <script src="https://kit.fontawesome.com/64d58efce2.js" crossorigin="anonymous"></script>
+
+  <!-- QR Code Styling Library -->
+  <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center transition-colors duration-500 dark:bg-gray-900">
+  <div class="bg-white shadow-2xl rounded-2xl p-8 w-[95%] max-w-2xl text-center relative transition-all duration-500 dark:bg-gray-800 dark:text-gray-200">
+    <h1 class="text-2xl font-bold mb-6">🌍 Ultimate QR Code Generator</h1>
+
+    <!-- Input Section -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <input id="text" type="text" placeholder="Enter text, URL, phone, WhatsApp..." class="w-full p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 outline-none" />
+
+      <select id="type" class="p-3 rounded-lg border dark:bg-gray-700 dark:border-gray-600">
+        <option value="text">Text / URL</option>
+        <option value="wifi">WiFi</option>
+        <option value="email">Email</option>
+        <option value="phone">Phone (Call)</option>
+        <option value="vcard">vCard Contact</option>
+        <option value="whatsapp">WhatsApp Chat</option>
+      </select>
+    </div>
+
+    <!-- Customization Controls -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div>
+        <label class="block text-sm">Size</label>
+        <select id="size" class="w-full p-2 rounded border dark:bg-gray-700 dark:border-gray-600">
+          <option value="200">200x200</option>
+          <option value="300">300x300</option>
+          <option value="400">400x400</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm">Foreground</label>
+        <input type="color" id="fgColor" value="#000000" class="w-full h-10 border rounded cursor-pointer" />
+      </div>
+      <div>
+        <label class="block text-sm">Background</label>
+        <input type="color" id="bgColor" value="#ffffff" class="w-full h-10 border rounded cursor-pointer" />
+      </div>
+      <div>
+        <label class="block text-sm">Logo</label>
+        <input type="file" id="logo" accept="image/*" class="w-full text-sm" />
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="flex flex-wrap justify-center gap-3 mb-6">
+      <button onclick="generateQRCode()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow">Generate</button>
+      <button onclick="downloadQRCode('png')" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg shadow">PNG</button>
+      <button onclick="downloadQRCode('svg')" class="px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-lg shadow">SVG</button>
+      <button onclick="downloadQRCode('pdf')" class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg shadow">PDF</button>
+    </div>
+
+    <!-- QR Code Container -->
+    <div id="qrcode" class="flex justify-center mb-4"></div>
+
+    <!-- Theme Toggle -->
+    <button onclick="toggleTheme()" class="absolute top-4 right-4 px-2 py-1 text-sm rounded-lg border dark:border-gray-500">🌙/☀️</button>
+
+    <p class="text-sm mt-3 text-gray-500 dark:text-gray-400">Made with ❤️ by You</p>
+  </div>
+
+  <script>
+    let qrCode = new QRCodeStyling({
+      width: 200,
+      height: 200,
+      data: "Hello World",
+      dotsOptions: { color: "#000000", type: "rounded" },
+      backgroundOptions: { color: "#ffffff" }
+    });
+
+    qrCode.append(document.getElementById("qrcode"));
+
+    function generateQRCode() {
+      const text = document.getElementById("text").value.trim();
+      const type = document.getElementById("type").value;
+      const size = parseInt(document.getElementById("size").value);
+      const fgColor = document.getElementById("fgColor").value;
+      const bgColor = document.getElementById("bgColor").value;
+      const logoFile = document.getElementById("logo").files[0];
+
+      let data = text;
+
+      if (type === "wifi") {
+        data = `WIFI:T:WPA;S:${text};P:password;;`;
+      } else if (type === "email") {
+        data = `mailto:${text}`;
+      } else if (type === "phone") {
+        const cleanPhone = text.replace(/[^0-9]/g, "");
+        if (cleanPhone.length < 7) {
+          alert("❌ Please enter a valid phone number.");
+          return;
+        }
+        data = `tel:${cleanPhone}`;
+      } else if (type === "vcard") {
+        data = `BEGIN:VCARD\nVERSION:3.0\nFN:${text}\nEND:VCARD`;
+      } else if (type === "whatsapp") {
+        const cleanNumber = text.replace(/[^0-9]/g, "");
+        
+        // Validation: must start with country code and be 8-15 digits
+        if (!/^[1-9][0-9]{7,14}$/.test(cleanNumber)) {
+          alert("❌ Please enter a valid WhatsApp number with country code.\nExample: 919876543210 (no +, spaces, commas, or dashes).");
+          return;
+        }
+
+        data = `https://wa.me/${cleanNumber}`;
+      }
+
+      const options = {
+        width: size,
+        height: size,
+        data: data,
+        dotsOptions: { color: fgColor, type: "rounded" },
+        backgroundOptions: { color: bgColor },
+      };
+
+      if (logoFile) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          options.image = e.target.result;
+          qrCode.update(options);
+        };
+        reader.readAsDataURL(logoFile);
+      } else {
+        qrCode.update(options);
+      }
+    }
+
+    function downloadQRCode(format) {
+      qrCode.download({ name: "qrcode", extension: format });
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle("dark");
+    }
+  </script>
+</body>
+</html>
